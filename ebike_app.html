@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>E-Bike Tracker</title>
+<style>
+body{font-family:Arial;background:#e0f7fa;color:#004d40;margin:0;padding:20px;}
+button{padding:10px;margin:5px;font-size:16px;width:100%;}
+#status{margin:10px 0;padding:10px;background:#b2dfdb;border-radius:5px;}
+#data{margin:10px 0;}
+</style>
+</head>
+<body>
+
+<h1>🚲 E-Bike Tracker</h1>
+<button onclick="connectEBike()">Mit E-Bike verbinden</button>
+<div id="status">Status: Nicht verbunden</div>
+<div id="data"></div>
+
+<script>
+let bikeDevice;
+let bikeServer;
+
+async function connectEBike(){
+  try{
+    bikeDevice = await navigator.bluetooth.requestDevice({
+      filters:[{services:['battery_service']}],
+      optionalServices:['heart_rate','cycling_speed_and_cadence']
+    });
+    document.getElementById("status").innerText="Status: Verbunden mit "+bikeDevice.name;
+    bikeServer = await bikeDevice.gatt.connect();
+
+    // Battery Beispiel
+    const batteryService = await bikeServer.getPrimaryService('battery_service');
+    const batteryLevelChar = await batteryService.getCharacteristic('battery_level');
+
+    setInterval(async ()=>{
+      const value = await batteryLevelChar.readValue();
+      const battery = value.getUint8(0);
+      document.getElementById("data").innerHTML = `Akku: ${battery}%<br>`;
+    }, 5000);
+
+    // Hier kann man weitere Sensoren wie Geschwindigkeit / Trittfrequenz hinzufügen
+
+  }catch(err){
+    document.getElementById("status").innerText="Fehler: "+err;
+  }
+}
+</script>
+
+</body>
+</html>
